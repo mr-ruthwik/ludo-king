@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#2a6fe0"/>
+      <stop offset="100%" stop-color="#06245f"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <rect x="14" y="14" width="484" height="484" rx="96" fill="none" stroke="#ffc61a" stroke-width="16"/>
+  <g transform="translate(256 256)">
+    <rect x="-152" y="-152" width="304" height="304" rx="34" fill="#ffffff" stroke="#06245f" stroke-width="14"/>
+    <rect x="-134" y="-134" width="124" height="124" rx="18" fill="#e0222a" stroke="#06245f" stroke-width="8"/>
+    <rect x="10" y="-134" width="124" height="124" rx="18" fill="#1fa83a" stroke="#06245f" stroke-width="8"/>
+    <rect x="-134" y="10" width="124" height="124" rx="18" fill="#1673d8" stroke="#06245f" stroke-width="8"/>
+    <rect x="10" y="10" width="124" height="124" rx="18" fill="#ffc61a" stroke="#06245f" stroke-width="8"/>
+    <circle cx="-72" cy="-72" r="24" fill="#ffffff" stroke="#06245f" stroke-width="6"/>
+    <circle cx="72" cy="-72" r="24" fill="#ffffff" stroke="#06245f" stroke-width="6"/>
+    <circle cx="-72" cy="72" r="24" fill="#ffffff" stroke="#06245f" stroke-width="6"/>
+    <circle cx="72" cy="72" r="24" fill="#ffffff" stroke="#06245f" stroke-width="6"/>
+    <g transform="rotate(-12)">
+      <rect x="-66" y="-66" width="132" height="132" rx="28" fill="#ffffff" stroke="#06245f" stroke-width="12"/>
+      <circle cx="-30" cy="-30" r="13" fill="#e0222a"/>
+      <circle cx="30" cy="-30" r="13" fill="#e0222a"/>
+      <circle cx="0" cy="0" r="13" fill="#e0222a"/>
+      <circle cx="-30" cy="30" r="13" fill="#e0222a"/>
+      <circle cx="30" cy="30" r="13" fill="#e0222a"/>
+    </g>
+  </g>
+</svg>

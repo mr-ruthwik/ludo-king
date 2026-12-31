@@ -1,0 +1,524 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isRoomCode(id) {
+      return id is string && id.size() == 4 && id.matches('^\\d{4}$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isDeveloperOwner() {
+      return isVerified() && request.auth.token.email == 'sairuthwik2002@gmail.com';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data, userId) {
+      let required = [
+        'uid', 'pid', 'name', 'avatar', 'gender', 'status',
+        'coins', 'gems', 'spins', 'bonusDay', 'spinPending',
+        'xp', 'won', 'lost', 'streak', 'captured', 'killed',
+        'rating', 'tournaments', 'invite', 'invitedBy', 'invitePaid',
+        'createdAt', 'updatedAt'
+      ];
+      let allowed = [
+        'uid', 'pid', 'name', 'avatar', 'gender', 'status',
+        'coins', 'gems', 'spins', 'bonusDay', 'bonusAt', 'freeAt', 'spinAt', 'spinPending',
+        'xp', 'won', 'lost', 'streak', 'captured', 'killed',
+        'rating', 'tournaments', 'invite', 'invitedBy', 'invitePaid',
+        'goals', 'match', 'lastShare', 'lastGift', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required)
+        && data.keys().hasOnly(allowed)
+        && data.uid is string && data.uid == userId && data.uid.size() > 0 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.pid is string && data.pid.size() == 4 && data.pid.matches('^\\d{4}$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
+        && data.avatar is string && data.avatar.size() <= 150000
+        && data.gender is string && data.gender.size() == 1 && (data.gender == 'm' || data.gender == 'f')
+        && data.status is string && data.status.size() <= 100
+        && data.coins is int && data.coins >= 0
+        && data.gems is int && data.gems >= 0
+        && data.spins is int && data.spins >= 0
+        && data.bonusDay is int && data.bonusDay >= 0 && data.bonusDay <= 7
+        && (!('bonusAt' in data) || data.bonusAt == null || data.bonusAt is timestamp)
+        && (!('freeAt' in data) || data.freeAt == null || data.freeAt is timestamp)
+        && (!('spinAt' in data) || data.spinAt == null || data.spinAt is timestamp)
+        && data.spinPending is bool
+        && data.xp is int && data.xp >= 0
+        && data.won is int && data.won >= 0
+        && data.lost is int && data.lost >= 0
+        && data.streak is int && data.streak >= 0
+        && data.captured is int && data.captured >= 0
+        && data.killed is int && data.killed >= 0
+        && data.rating is int && data.rating >= 0 && data.rating <= 100
+        && data.tournaments is int && data.tournaments >= 0
+        && data.invite is string && data.invite.size() <= 6 && (data.invite == '' || data.invite.matches('^\\d{6}$'))
+        && data.invitedBy is string && data.invitedBy.size() <= 128 && (data.invitedBy == '' || data.invitedBy.matches('^[a-zA-Z0-9_\\-]+$'))
+        && data.invitePaid is list && data.invitePaid.size() <= 200 && (data.invitePaid.size() == 0 || data.invitePaid[0] is string)
+        && (!('goals' in data) || data.goals == null || data.goals is map)
+        && (!('match' in data) || data.match == null || data.match is map)
+        && (!('lastShare' in data) || (data.lastShare is string && data.lastShare.size() <= 128))
+        && (!('lastGift' in data) || (data.lastGift is string && data.lastGift.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriend(data, friendId) {
+      return data.keys().hasAll(['uid', 'name', 'pid', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'pid', 'addedAt'])
+        && data.uid is string && data.uid == friendId && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
+        && data.pid is string && data.pid.size() == 4 && data.pid.matches('^\\d{4}$')
+        && data.addedAt is timestamp;
+    }
+
+    function isValidPrivateSync(data) {
+      let required = [
+        'email', 'name', 'avatar', 'gender', 'coins', 'gems', 'spins',
+        'bonusDay', 'spinPending', 'xp', 'won', 'lost', 'streak',
+        'captured', 'killed', 'rating', 'tournaments', 'invite',
+        'invitedBy', 'invitePaid', 'goalsJson', 'nameHistoryJson',
+        'gameHistoryJson', 'settingsJson', 'savedViewJson',
+        'clientUpdatedAt', 'updatedAt'
+      ];
+      let allowed = [
+        'email', 'name', 'avatar', 'gender', 'coins', 'gems', 'spins',
+        'bonusDay', 'bonusAt', 'freeAt', 'spinAt', 'spinPending',
+        'xp', 'won', 'lost', 'streak', 'captured', 'killed',
+        'rating', 'tournaments', 'invite', 'invitedBy', 'invitePaid',
+        'goalsJson', 'nameHistoryJson', 'gameHistoryJson', 'settingsJson',
+        'savedViewJson', 'clientUpdatedAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required)
+        && data.keys().hasOnly(allowed)
+        && data.email is string && data.email.size() <= 254
+        && (data.email == '' || data.email == request.auth.token.email.lower())
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 30
+        && data.avatar is string && data.avatar.size() <= 150000
+        && data.gender is string && (data.gender == 'm' || data.gender == 'f')
+        && data.coins is int && data.coins >= 0 && data.coins <= 1000000000
+        && data.gems is int && data.gems >= 0 && data.gems <= 100000000
+        && data.spins is int && data.spins >= 0 && data.spins <= 10000
+        && data.bonusDay is int && data.bonusDay >= 0 && data.bonusDay <= 7
+        && (!('bonusAt' in data) || data.bonusAt == null || data.bonusAt is int)
+        && (!('freeAt' in data) || data.freeAt == null || data.freeAt is int)
+        && (!('spinAt' in data) || data.spinAt == null || data.spinAt is int)
+        && data.spinPending is bool
+        && data.xp is int && data.xp >= 0 && data.xp <= 100000000
+        && data.won is int && data.won >= 0 && data.won <= 10000000
+        && data.lost is int && data.lost >= 0 && data.lost <= 10000000
+        && data.streak is int && data.streak >= 0 && data.streak <= 1000000
+        && data.captured is int && data.captured >= 0 && data.captured <= 10000000
+        && data.killed is int && data.killed >= 0 && data.killed <= 10000000
+        && data.rating is int && data.rating >= 0 && data.rating <= 100
+        && data.tournaments is int && data.tournaments >= 0 && data.tournaments <= 1000000
+        && data.invite is string && data.invite.size() <= 6
+        && data.invitedBy is string && data.invitedBy.size() <= 128
+        && data.invitePaid is list && data.invitePaid.size() <= 200
+        && data.goalsJson is string && data.goalsJson.size() <= 20000
+        && data.nameHistoryJson is string && data.nameHistoryJson.size() <= 20000
+        && data.gameHistoryJson is string && data.gameHistoryJson.size() <= 300000
+        && data.settingsJson is string && data.settingsJson.size() <= 1000
+        && data.savedViewJson is string && data.savedViewJson.size() <= 200000
+        && data.clientUpdatedAt is int && data.clientUpdatedAt >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoom(data) {
+      let required = [
+        'at', 'host', 'mode', 'color', 'entry', 'players', 'uids',
+        'places', 'gone', 'started', 'closed', 'left', 'm', 'chat',
+        'createdAt', 'updatedAt'
+      ];
+      let allowed = [
+        'at', 'host', 'mode', 'rule', 'color', 'colors', 'teams', 'teamsLocked',
+        'entry', 'players', 'uids', 'places', 'gone', 'started', 'closed',
+        'left', 'm', 'chat', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(required)
+        && data.keys().hasOnly(allowed)
+        && data.at is int && data.at > 0
+        && data.host is string && isValidId(data.host)
+        && data.mode is int && data.mode >= 0 && data.mode <= 2
+        && (!('rule' in data) || (data.rule is string && (data.rule == 'normal' || data.rule == 'team' || data.rule == 'kill')))
+        && data.color is int && data.color >= 0 && data.color <= 5
+        && (!('colors' in data) || data.colors is map)
+        && (!('teams' in data) || data.teams is map)
+        && (!('teamsLocked' in data) || data.teamsLocked is bool)
+        && data.entry is int && data.entry >= 50 && data.entry <= 5000
+        && data.players is list && data.players.size() >= 1 && data.players.size() <= 6 && data.players[0] is map
+        && data.uids is list && data.uids.size() >= 1 && data.uids.size() <= 6 && data.uids[0] is string
+        && data.places is map
+        && data.gone is list && data.gone.size() <= 6 && (data.gone.size() == 0 || data.gone[0] is string)
+        && data.started is bool
+        && data.closed is bool
+        && data.left is string && data.left.size() <= 40
+        && data.m is map
+        && data.chat is list && data.chat.size() <= 150 && (data.chat.size() == 0 || data.chat[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransfer(data) {
+      return data.keys().hasAll(['from', 'to', 'amount', 'at'])
+        && data.keys().hasOnly(['from', 'to', 'amount', 'at'])
+        && data.from is string && isValidId(data.from)
+        && data.to is string && isValidId(data.to)
+        && data.from != data.to
+        && data.amount is int && data.amount > 0 && data.amount <= 10000000
+        && data.at is timestamp;
+    }
+
+    function isValidDeveloperProfile(data) {
+      return data.keys().hasAll(['uid', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'updatedAt'])
+        && data.uid is string && isValidId(data.uid)
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Connection Check Document ---
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // --- Users Collection (No PII stored) ---
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId);
+      allow list: if isVerified() && resource.data.uid is string && resource.data.coins is int;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().coins == 1000
+        && incoming().gems == 10
+        && incoming().spins == 1
+        && incoming().bonusDay == 0
+        && incoming().xp == 0
+        && incoming().won == 0
+        && incoming().lost == 0
+        && incoming().streak == 0
+        && incoming().captured == 0
+        && incoming().killed == 0
+        && incoming().rating == 0
+        && incoming().tournaments == 0
+        && incoming().spinPending == false
+        && incoming().invitedBy == ''
+        && incoming().invitePaid.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner edits profile or syncs pid
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'gender', 'status', 'pid', 'updatedAt']))
+          ||
+          // Action 2: Owner sets 6-digit invite code once
+          (isOwner(userId)
+            && existing().invite == ''
+            && incoming().invite.matches('^\\d{6}$')
+            && incoming().diff(existing()).affectedKeys().hasOnly(['invite', 'updatedAt']))
+          ||
+          // Action 3: Owner applies a friend's invite code (+25,000 coins)
+          (isOwner(userId)
+            && existing().invitedBy == ''
+            && existing().won == 0
+            && existing().lost == 0
+            && incoming().invitedBy != userId
+            && incoming().invitedBy.size() > 0
+            && exists(/databases/$(database)/documents/users/$(incoming().invitedBy))
+            && incoming().coins == existing().coins + 25000
+            && incoming().diff(existing()).affectedKeys().hasOnly(['invitedBy', 'coins', 'updatedAt']))
+          ||
+          // Action 4: Host claims invite milestone (+50,000 coins)
+          (isOwner(userId)
+            && incoming().invitePaid.size() == existing().invitePaid.size() + 1
+            && incoming().coins == existing().coins + 50000
+            && incoming().diff(existing()).affectedKeys().hasOnly(['invitePaid', 'coins', 'updatedAt']))
+          ||
+          // Action 5: Daily bonus claim
+          (isOwner(userId)
+            && incoming().bonusAt == request.time
+            && incoming().bonusDay >= 1 && incoming().bonusDay <= 7
+            && incoming().coins >= existing().coins && incoming().coins <= existing().coins + 1000
+            && incoming().gems >= existing().gems && incoming().gems <= existing().gems + 250
+            && incoming().spins >= existing().spins && incoming().spins <= existing().spins + 2
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'gems', 'spins', 'bonusDay', 'bonusAt', 'updatedAt']))
+          ||
+          // Action 6: Claim Goals reward
+          (isOwner(userId)
+            && incoming().coins >= existing().coins && incoming().coins <= existing().coins + 5000
+            && incoming().gems >= existing().gems && incoming().gems <= existing().gems + 100
+            && incoming().diff(existing()).affectedKeys().hasOnly(['goals', 'coins', 'gems', 'updatedAt']))
+          ||
+          // Action 7: Lucky Spin start
+          (isOwner(userId)
+            && !existing().spinPending
+            && incoming().spinPending == true
+            && incoming().spinAt == request.time
+            && ((!('freeAt' in incoming()) || incoming().freeAt == existing().freeAt) && incoming().spins == existing().spins - 1
+                || incoming().freeAt == request.time)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['spinAt', 'spinPending', 'freeAt', 'spins', 'updatedAt']))
+          ||
+          // Action 8: Lucky Spin finish / prize collection
+          (isOwner(userId)
+            && existing().spinPending == true
+            && incoming().spinPending == false
+            && incoming().coins >= existing().coins && incoming().coins <= existing().coins + 1500
+            && incoming().gems >= existing().gems && incoming().gems <= existing().gems + 500
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'gems', 'spinPending', 'goals', 'updatedAt']))
+          ||
+          // Action 9: Update game statistics & goals
+          (isOwner(userId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['won', 'lost', 'streak', 'captured', 'killed', 'rating', 'xp', 'goals', 'tournaments', 'updatedAt']))
+          ||
+          // Action 10: Online match entry deduction (user must be in the referenced room)
+          (isOwner(userId)
+            && incoming().match is map
+            && incoming().match.room is string
+            && isRoomCode(incoming().match.room)
+            && incoming().match.claimed == false
+            && exists(/databases/$(database)/documents/rooms/$(incoming().match.room))
+            && request.auth.uid in get(/databases/$(database)/documents/rooms/$(incoming().match.room)).data.uids
+            && incoming().coins == existing().coins - get(/databases/$(database)/documents/rooms/$(incoming().match.room)).data.entry
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'match', 'updatedAt']))
+          ||
+          // Action 11: Online match prize collection
+          (isOwner(userId)
+            && existing().match is map
+            && existing().match.claimed == false
+            && incoming().match is map
+            && incoming().match.claimed == true
+            && incoming().coins >= existing().coins && incoming().coins <= existing().coins + 30000
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'match', 'updatedAt']))
+          ||
+          // Action 12: Send in-game gift (spends own coins)
+          (isOwner(userId)
+            && incoming().coins < existing().coins
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'updatedAt']))
+          ||
+          // Action 13: Send coins to a friend (coupled atomically with /transfers/{transferId})
+          (isOwner(userId)
+            && incoming().coins < existing().coins
+            && incoming().lastShare is string && isValidId(incoming().lastShare)
+            && getAfter(/databases/$(database)/documents/transfers/$(incoming().lastShare)).data.from == userId
+            && getAfter(/databases/$(database)/documents/transfers/$(incoming().lastShare)).data.at == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'lastShare', 'updatedAt']))
+          ||
+          // Action 14: Receive coins from a friend (verified via atomic /transfers/{transferId})
+          (!isOwner(userId)
+            && incoming().lastGift is string && isValidId(incoming().lastGift)
+            && incoming().coins > existing().coins
+            && incoming().diff(existing()).affectedKeys().hasOnly(['coins', 'lastGift', 'updatedAt'])
+            && getAfter(/databases/$(database)/documents/transfers/$(incoming().lastGift)).data.from == request.auth.uid
+            && getAfter(/databases/$(database)/documents/transfers/$(incoming().lastGift)).data.to == userId
+            && getAfter(/databases/$(database)/documents/transfers/$(incoming().lastGift)).data.at == request.time
+            && incoming().coins == existing().coins + getAfter(/databases/$(database)/documents/transfers/$(incoming().lastGift)).data.amount
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastShare == incoming().lastGift)
+        );
+
+      allow delete: if false;
+
+      // --- Friends Subcollection ---
+      match /friends/{friendId} {
+        allow get, list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(friendId)
+          && friendId != userId
+          && isValidFriend(incoming(), friendId)
+          && incoming().addedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(friendId));
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(friendId)
+          && isValidFriend(incoming(), friendId)
+          && incoming().addedAt == existing().addedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'pid']);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(friendId);
+      }
+
+      // --- Owner-Only Private Sync Document (stores owner email + cloud backup) ---
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'sync';
+        allow list: if false;
+        allow create, update: if isOwner(userId)
+          && isValidId(userId)
+          && docId == 'sync'
+          && isValidPrivateSync(incoming())
+          && incoming().updatedAt == request.time;
+        allow delete: if false;
+      }
+    }
+
+    // --- Multiplayer Rooms ---
+    match /rooms/{roomId} {
+      allow get: if isVerified() && isRoomCode(roomId);
+      allow list: if isVerified() && request.auth.uid in resource.data.uids;
+
+      allow create: if isVerified()
+        && isRoomCode(roomId)
+        && isValidRoom(incoming())
+        && incoming().host == request.auth.uid
+        && incoming().uids == [request.auth.uid]
+        && incoming().players.size() == 1
+        && incoming().players[0].uid == request.auth.uid
+        && incoming().started == false
+        && incoming().closed == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isRoomCode(roomId)
+        && isValidRoom(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Recycle closed or expired room (>2h) for a new lobby
+          ((existing().closed == true || request.time.toMillis() - existing().at >= 7200000)
+            && incoming().host == request.auth.uid
+            && incoming().uids == [request.auth.uid]
+            && incoming().players.size() == 1
+            && incoming().players[0].uid == request.auth.uid
+            && incoming().started == false
+            && incoming().closed == false
+            && incoming().createdAt == request.time)
+          ||
+          // Non-recycle actions preserve createdAt and host
+          (incoming().createdAt == existing().createdAt
+            && incoming().host == existing().host
+            && (
+              // Action 2: Join waiting room
+              (!existing().closed
+                && !existing().started
+                && !(request.auth.uid in existing().uids)
+                && existing().players.size() < (existing().mode == 2 ? 6 : existing().mode == 1 ? 5 : 4)
+                && incoming().uids.size() == existing().uids.size() + 1
+                && incoming().uids.hasAll(existing().uids)
+                && request.auth.uid in incoming().uids
+                && incoming().players.size() == existing().players.size() + 1
+                && incoming().players[incoming().players.size() - 1].uid == request.auth.uid
+                && incoming().diff(existing()).affectedKeys().hasOnly(['players', 'uids', 'updatedAt']))
+              ||
+              // Action 2b: Member sets preferred color before game start
+              (!existing().closed
+                && !existing().started
+                && request.auth.uid in existing().uids
+                && incoming().diff(existing()).affectedKeys().hasOnly(['colors', 'updatedAt']))
+              ||
+              // Action 2c: Member switches team in Team Play waiting room before lock
+              (!existing().closed
+                && !existing().started
+                && ('rule' in existing()) && existing().rule == 'team'
+                && (!('teamsLocked' in existing()) || existing().teamsLocked == false)
+                && request.auth.uid in existing().uids
+                && incoming().teams[request.auth.uid] is int
+                && (incoming().teams[request.auth.uid] == 0 || incoming().teams[request.auth.uid] == 1)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['teams', 'updatedAt']))
+              ||
+              // Action 3: Leave waiting room before start (guest)
+              (!existing().closed
+                && !existing().started
+                && request.auth.uid in existing().uids
+                && request.auth.uid != existing().host
+                && existing().host in incoming().uids
+                && incoming().uids.size() == existing().uids.size() - 1
+                && !(request.auth.uid in incoming().uids)
+                && incoming().diff(existing()).affectedKeys().hasOnly(['players', 'uids', 'updatedAt']))
+              ||
+              // Action 4: Host starts waiting room (locks teams for Team Play)
+              (request.auth.uid == existing().host
+                && !existing().closed
+                && !existing().started
+                && existing().players.size() >= 2
+                && ((!('rule' in existing()) || existing().rule != 'team')
+                    || ((existing().players.size() == 4 || existing().players.size() == 6)
+                        && incoming().teamsLocked == true))
+                && incoming().started == true
+                && incoming().diff(existing()).affectedKeys().hasOnly(['started', 'teamsLocked', 'updatedAt']))
+              ||
+              // Action 5: Host closes waiting room before start
+              (request.auth.uid == existing().host
+                && !existing().started
+                && incoming().closed == true
+                && incoming().diff(existing()).affectedKeys().hasOnly(['closed', 'updatedAt']))
+              ||
+              // Action 6: In-game move, chat, place recording, or quit by participant
+              (existing().started == true
+                && request.auth.uid in existing().uids
+                && (
+                  incoming().diff(existing()).affectedKeys().hasOnly(['m', 'updatedAt'])
+                  || incoming().diff(existing()).affectedKeys().hasOnly(['chat', 'updatedAt'])
+                  || incoming().diff(existing()).affectedKeys().hasOnly(['places', 'updatedAt'])
+                  || (request.auth.uid in incoming().gone
+                      && incoming().diff(existing()).affectedKeys().hasOnly(['left', 'gone', 'updatedAt']))
+                ))
+            ))
+        );
+
+      allow delete: if false;
+    }
+
+    // --- Coin Sharing Ledger (Immutable) ---
+    match /transfers/{transferId} {
+      allow get, list: if isVerified() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(transferId)
+        && isValidTransfer(incoming())
+        && incoming().from == request.auth.uid
+        && incoming().at == request.time
+        && exists(/databases/$(database)/documents/users/$(incoming().to))
+        && getAfter(/databases/$(database)/documents/users/$(incoming().from)).data.lastShare == transferId
+        && getAfter(/databases/$(database)/documents/users/$(incoming().from)).data.coins
+           == get(/databases/$(database)/documents/users/$(incoming().from)).data.coins - incoming().amount
+        && getAfter(/databases/$(database)/documents/users/$(incoming().to)).data.lastGift == transferId
+        && getAfter(/databases/$(database)/documents/users/$(incoming().to)).data.coins
+           == get(/databases/$(database)/documents/users/$(incoming().to)).data.coins + incoming().amount;
+
+      allow update, delete: if false;
+    }
+
+    // --- Developer Profile Reference (No PII stored) ---
+    match /developer/{profileId} {
+      allow get: if isVerified() && profileId == 'profile';
+      allow create, update: if isDeveloperOwner()
+        && profileId == 'profile'
+        && isValidDeveloperProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

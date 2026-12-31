@@ -1,0 +1,6 @@
+{
+  "name": "Ludo",
+  "description": "Play Ludo with friends, Pass N Play, or vs Developer with daily bonuses, spin wheel, and live leaderboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

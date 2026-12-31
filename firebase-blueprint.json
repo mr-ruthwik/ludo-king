@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Public game profile, balances, statistics, goals, and invite state for a signed-in Ludo player (no PII stored).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^\\d{4}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 150000
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["m", "f"],
+          "maxLength": 1
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "coins": {
+          "type": "integer"
+        },
+        "gems": {
+          "type": "integer"
+        },
+        "spins": {
+          "type": "integer"
+        },
+        "bonusDay": {
+          "type": "integer"
+        },
+        "bonusAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "freeAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "spinAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "spinPending": {
+          "type": "boolean"
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "won": {
+          "type": "integer"
+        },
+        "lost": {
+          "type": "integer"
+        },
+        "streak": {
+          "type": "integer"
+        },
+        "captured": {
+          "type": "integer"
+        },
+        "killed": {
+          "type": "integer"
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "tournaments": {
+          "type": "integer"
+        },
+        "invite": {
+          "type": "string",
+          "maxLength": 6
+        },
+        "invitedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "invitePaid": {
+          "type": "array"
+        },
+        "goals": {
+          "type": "object"
+        },
+        "match": {
+          "type": "object"
+        },
+        "lastShare": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastGift": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "pid",
+        "name",
+        "avatar",
+        "gender",
+        "status",
+        "coins",
+        "gems",
+        "spins",
+        "bonusDay",
+        "spinPending",
+        "xp",
+        "won",
+        "lost",
+        "streak",
+        "captured",
+        "killed",
+        "rating",
+        "tournaments",
+        "invite",
+        "invitedBy",
+        "invitePaid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Friend": {
+      "title": "Friend",
+      "description": "A saved friend entry inside a player's friends subcollection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "pid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 4,
+          "pattern": "^\\d{4}$"
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "pid", "addedAt"]
+    },
+    "PrivateSync": {
+      "title": "PrivateSync",
+      "description": "Owner-only private account backup and cross-device sync snapshot keyed by verified Google UID (contains email; never publicly readable).",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 254 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "avatar": { "type": "string", "maxLength": 150000 },
+        "gender": { "type": "string", "enum": ["m", "f"], "maxLength": 1 },
+        "coins": { "type": "integer" },
+        "gems": { "type": "integer" },
+        "spins": { "type": "integer" },
+        "bonusDay": { "type": "integer" },
+        "bonusAt": { "type": "integer" },
+        "freeAt": { "type": "integer" },
+        "spinAt": { "type": "integer" },
+        "spinPending": { "type": "boolean" },
+        "xp": { "type": "integer" },
+        "won": { "type": "integer" },
+        "lost": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "captured": { "type": "integer" },
+        "killed": { "type": "integer" },
+        "rating": { "type": "integer" },
+        "tournaments": { "type": "integer" },
+        "invite": { "type": "string", "maxLength": 6 },
+        "invitedBy": { "type": "string", "maxLength": 128 },
+        "invitePaid": { "type": "array" },
+        "goalsJson": { "type": "string", "maxLength": 20000 },
+        "nameHistoryJson": { "type": "string", "maxLength": 20000 },
+        "gameHistoryJson": { "type": "string", "maxLength": 300000 },
+        "settingsJson": { "type": "string", "maxLength": 1000 },
+        "savedViewJson": { "type": "string", "maxLength": 200000 },
+        "clientUpdatedAt": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "email", "name", "avatar", "gender", "coins", "gems", "spins",
+        "bonusDay", "spinPending", "xp", "won", "lost", "streak",
+        "captured", "killed", "rating", "tournaments", "invite",
+        "invitedBy", "invitePaid", "goalsJson", "nameHistoryJson",
+        "gameHistoryJson", "settingsJson", "savedViewJson",
+        "clientUpdatedAt", "updatedAt"
+      ]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "A multiplayer Ludo room synchronized via Firestore.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer"
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "integer"
+        },
+        "rule": {
+          "type": "string",
+          "enum": ["normal", "team", "kill"],
+          "maxLength": 10
+        },
+        "color": {
+          "type": "integer"
+        },
+        "colors": {
+          "type": "object"
+        },
+        "teams": {
+          "type": "object"
+        },
+        "teamsLocked": {
+          "type": "boolean"
+        },
+        "entry": {
+          "type": "integer"
+        },
+        "players": {
+          "type": "array"
+        },
+        "uids": {
+          "type": "array"
+        },
+        "places": {
+          "type": "object"
+        },
+        "gone": {
+          "type": "array"
+        },
+        "started": {
+          "type": "boolean"
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "left": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "m": {
+          "type": "object"
+        },
+        "chat": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "at",
+        "host",
+        "mode",
+        "color",
+        "entry",
+        "players",
+        "uids",
+        "places",
+        "gone",
+        "started",
+        "closed",
+        "left",
+        "m",
+        "chat",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transfer": {
+      "title": "Transfer",
+      "description": "An immutable coin-sharing receipt atomically coupled to sender debit and recipient credit.",
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amount": {
+          "type": "integer"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["from", "to", "amount", "at"]
+    },
+    "DeveloperProfile": {
+      "title": "DeveloperProfile",
+      "description": "References the developer UID used for the Developer AI rival profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Stores each player's public game profile, coin/gem balances, stats, goals, and invite state."
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/Friend" },
+      "description": "Stores friends added by 4-digit player code for a specific user."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateSync" },
+      "description": "Owner-only private account backup and cross-device sync state (contains owner email; strictly isolated from other users)."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Stores active and past 4-digit multiplayer Ludo rooms, players, moves, placements, and room chat."
+    },
+    "/transfers/{transferId}": {
+      "schema": { "$ref": "#/entities/Transfer" },
+      "description": "Immutable ledger of coin transfers between friends."
+    },
+    "/developer/{profileId}": {
+      "schema": { "$ref": "#/entities/DeveloperProfile" },
+      "description": "Stores the verified developer account UID for showcasing Developer stats."
+    }
+  }
+}
